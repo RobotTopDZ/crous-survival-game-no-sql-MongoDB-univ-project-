@@ -985,11 +985,15 @@ function startGame() {
   var niveauCarte = _selectedMap ? _selectedMap.fichier : '01-intro';
   MongoBridge.startSession(_selectedChar, _selectedGender, niveauCarte, weapon).then(function() {
     MongoBridge.logEvent('session_start', {
-      personnage:  _selectedChar,
-      genre:       _selectedGender,
+      personnage:   _selectedChar,
+      genre:        _selectedGender,
       arme_equipee: weapon ? weapon.nom : 'Fork Standard',
+      ammo_type:    weapon ? weapon.ammoType : 'plain',
       carte_choisie: _selectedMap ? _selectedMap.nom : 'La Cafétéria',
-      solde_initial: _wallet
+      difficulte:   _selectedMap ? _selectedMap.difficulte : 'Normal',
+      monstres:     _selectedMap ? _selectedMap.monstres : '2 Robots',
+      solde_initial: _wallet,
+      description:  _selectedChar + ' commence une partie sur "' + (_selectedMap ? _selectedMap.nom : 'La Cafétéria') + '" avec ' + (weapon ? weapon.nom : 'Fork Standard')
     });
     _sessionStarted = true;
 
@@ -1117,33 +1121,39 @@ function updateSessionStrip() {
 // ═══════════════════════════════════════════════════════════
 var _deathReported   = false;
 var _victoryReported = false;
+var _monstersHooked  = false;
 var _patchDone = { shoot: false, reload: false, reset: false, pl: false };
+var _expectedMonsterCount = 0; // wait until all monsters are loaded
 
 function patchGameFunctions() {
   if (!_sessionStarted) return;
 
+  // ── 1. Player shoot (faction=0 only, not monster shots)
   if (!_patchDone.shoot && typeof shoot === 'function') {
     var _oShoot = shoot;
     shoot = function(obj, type, faction, off, flip) {
       _oShoot.apply(this, arguments);
-      if (pl) MongoBridge.onShoot(pl.position, pl.ammoType || type, pl.bullets);
+      // Only log player shots (faction 0), ignore monster shots
+      if (faction === 0 && typeof pl !== 'undefined' && pl) {
+        MongoBridge.onShoot(pl.position, pl.ammoType || type, pl.bullets);
+      }
     };
     _patchDone.shoot = true;
   }
 
+  // ── 2. Reload
   if (!_patchDone.reload && typeof reload === 'function') {
     var _oReload = reload;
     reload = function() { _oReload.apply(this, arguments); MongoBridge.onReload(); };
     _patchDone.reload = true;
   }
 
+  // ── 3. Level complete / next level
   if (!_patchDone.reset && typeof resetLevel === 'function') {
     var _oReset = resetLevel;
     resetLevel = function(levelName) {
       if (levelName && levelName !== '[credits]') {
         MongoBridge.onLevelComplete(levelName);
-        // Re-save state so the next level load restores the character
-        var weapon = SHOP_ITEMS.find(function(i) { return i.id === _equippedWeapon; });
         var nextMap = MAPS.find(function(m) { return m.fichier === levelName; }) || _selectedMap;
         sessionStorage.setItem('crous_launch', JSON.stringify({
           char:       _selectedChar,
@@ -1159,17 +1169,53 @@ function patchGameFunctions() {
     _patchDone.reset = true;
   }
 
+  // ── 4. Player collision: items + damage received
   if (!_patchDone.pl && typeof pl !== 'undefined' && pl) {
     pl.addEventListener('collision', function(other) {
       if (!_sessionStarted) return;
-      if (other.items) MongoBridge.onItemPickup(other.itemName, other.items);
-      if (other.damage && other.position && other.position.y > 0.3 && pl.faction !== other.faction)
-        MongoBridge.onDamageTaken(other.damage, pl.hp - other.damage, 'projectile');
+      // Item pickup — capture HP before main.js applies the gain
+      if (other.items && other.itemName) {
+        var hpBefore = pl.hp;
+        setTimeout(function() {
+          MongoBridge.onItemPickup(other.itemName, other.items || {}, hpBefore, pl.hp);
+        }, 50);
+      }
+      // Player receives damage from a bullet
+      if (other.damage && other.position && other.position.y > 0.3 && pl.faction !== other.faction) {
+        // pl.hp is reduced BEFORE our listener in main.js line 42, so use current hp
+        MongoBridge.onDamageTaken(other.damage, pl.hp, 'Robot');
+      }
     });
     _patchDone.pl = true;
   }
 
-  // Monster death detection — scan monsters array
+  // ── 5. Hook each monster for damage + death (once per monster, after all loaded)
+  if (!_monstersHooked && typeof dungeon !== 'undefined' && dungeon) {
+    // Get expected count from level definition
+    if (dungeon.level && dungeon.level.monsters) {
+      _expectedMonsterCount = dungeon.level.monsters.length;
+    }
+    // Only hook once all monsters are loaded into the physics scene
+    if (_expectedMonsterCount > 0 && dungeon.monsters.length >= _expectedMonsterCount) {
+      _monstersHooked = true;
+      dungeon.monsters.forEach(function(m) {
+        m._hpPrev = m.hp; // track previous HP for delta
+        m.addEventListener('collision', function(other) {
+          if (!_sessionStarted) return;
+          var mName = this.monsterName || 'Robot';
+          // Monster receives player bullet
+          if (other.damage && other.position && other.position.y > 0.3 && this.faction !== other.faction) {
+            var hpBefore = this._hpPrev || this.hp;
+            var dmg = other.damage;
+            MongoBridge.onMonsterDamage(mName, dmg, Math.max(0, this.hp));
+            this._hpPrev = this.hp;
+          }
+        });
+      });
+    }
+  }
+
+  // ── 6. Scan for kills + win condition
   if (typeof dungeon !== 'undefined' && dungeon && dungeon.monsters && dungeon.monsters.length > 0) {
     dungeon.monsters.forEach(function(m) {
       if (m.dead && !m._killLogged) {
@@ -1178,16 +1224,26 @@ function patchGameFunctions() {
       }
     });
 
-    // Win condition: all monsters dead, player still alive, not yet reported
+    // Win: all monsters dead, player alive, all monsters loaded
     if (!_victoryReported && !_deathReported &&
+        dungeon.monsters.length >= _expectedMonsterCount &&
+        _expectedMonsterCount > 0 &&
         typeof pl !== 'undefined' && pl && !pl.dead &&
         dungeon.monsters.every(function(m) { return m.dead; })) {
       _victoryReported = true;
       MongoBridge.onVictoire();
+      // Show victory banner in-game
+      var msg = document.getElementById('message');
+      if (msg) {
+        msg.textContent = '★ VICTOIRE — Tous les ennemis éliminés ! ★';
+        msg.style.display = 'block';
+        msg.style.color = '#00ff88';
+        msg.style.fontSize = '28px';
+      }
     }
   }
 
-  // Player death → défaite in MongoDB
+  // ── 7. Player death → défaite
   if (!_deathReported && typeof pl !== 'undefined' && pl && pl.dead) {
     _deathReported = true;
     MongoBridge.onDeath();

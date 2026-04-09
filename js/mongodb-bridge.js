@@ -117,25 +117,50 @@ var MongoBridge = (function () {
 
   function onDamageTaken(amount, hpAfter, source) {
     logEvent('damage_taken', {
-      personnage: _pseudo,
-      genre:      _genre,
-      degats:     amount,
-      hp_apres:   hpAfter,
-      source:     source || 'inconnu',
-      description: _pseudo + ' reçoit ' + amount + ' dégâts (HP restant: ' + Math.max(0, hpAfter) + ')'
+      personnage:  _pseudo,
+      genre:       _genre,
+      degats:      amount,
+      hp_apres:    Math.max(0, hpAfter),
+      source:      source || 'Robot',
+      description: source + ' inflige ' + amount + ' dégâts à ' + _pseudo + ' · HP restant: ' + Math.max(0, hpAfter)
     });
   }
 
-  function onItemPickup(itemName, items) {
+  function onMonsterDamage(monsterName, amount, hpAfter) {
+    logEvent('monster_damage', {
+      monstre:     monsterName,
+      tireur:      _pseudo,
+      degats:      amount,
+      hp_apres:    Math.max(0, hpAfter),
+      description: _pseudo + ' inflige ' + amount + ' dégâts à ' + monsterName + ' · HP restant: ' + Math.max(0, hpAfter)
+    });
+  }
+
+  function onItemPickup(itemName, items, hpBefore, hpAfter) {
     _items++;
     _score += 25;
+
+    var desc = _pseudo + ' ramasse ' + (itemName || 'un item');
+    var isHealth = items && items.hp;
+    var isAmmo   = items && (items.clips !== undefined || items.bullets !== undefined);
+
+    if (isHealth) {
+      desc = _pseudo + ' ramasse un kit de soin · HP ' + hpBefore + ' → ' + hpAfter + ' (+' + items.hp + ')';
+    } else if (isAmmo) {
+      var gained = items.clips !== undefined ? items.clips + ' chargeur(s)' : items.bullets + ' balles';
+      desc = _pseudo + ' ramasse des munitions · +' + gained;
+    }
+
     logEvent('item_pickup', {
       personnage:  _pseudo,
       genre:       _genre,
       objet:       itemName || 'item',
-      details:     items,
+      type_objet:  isHealth ? 'soin' : isAmmo ? 'munitions' : 'item',
+      gain:        items,
+      hp_avant:    hpBefore || null,
+      hp_apres:    hpAfter  || null,
       items_total: _items,
-      description: _pseudo + ' ramasse ' + (itemName || 'un item')
+      description: desc
     });
   }
 
@@ -189,6 +214,7 @@ var MongoBridge = (function () {
     onReload:        onReload,
     onKill:          onKill,
     onDamageTaken:   onDamageTaken,
+    onMonsterDamage: onMonsterDamage,
     onItemPickup:    onItemPickup,
     onDeath:         onDeath,
     onVictoire:      onVictoire,
