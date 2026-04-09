@@ -871,7 +871,8 @@ function launchGame() {
     ownedItems: _ownedItems,
     map:        _selectedMap
   }));
-  window.location.reload(true);
+  // Replace URL with correct level hash so config.js reads it right on load
+  window.location.replace(window.location.pathname + '#level=' + _selectedMap.fichier);
 }
 
 // ═══════════════════════════════════════════════════════════

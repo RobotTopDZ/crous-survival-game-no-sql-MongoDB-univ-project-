@@ -217,12 +217,12 @@ async function seedDatabase() {
     console.log('  ✓ cartesJeu seedé (5 cartes Crous)');
   }
 
-  // ── joueurs (2 exemples historiques) ──────────────────────
+  // ── joueurs (4 joueurs réels du projet) ──────────────────
   for (const j of [
-    { pseudo: 'PlayerOne', email: 'playerone@gmail.com', niveau: 15, rang: 'Gold',
-      genre: 'male', date_creation: new Date('2024-03-01'), parties_jouees: 0 },
-    { pseudo: 'DarkKnight', email: 'darkknight@gmail.com', niveau: 22, rang: 'Platinum',
-      genre: 'male', date_creation: new Date('2024-02-20'), parties_jouees: 0 }
+    { pseudo: 'Oussama', email: 'oussama@crous-survival.game', niveau: 1, rang: 'Bronze', genre: 'masculin', date_creation: new Date(), parties_jouees: 0 },
+    { pseudo: 'Louis',   email: 'louis@crous-survival.game',   niveau: 1, rang: 'Bronze', genre: 'masculin', date_creation: new Date(), parties_jouees: 0 },
+    { pseudo: 'Hasna',   email: 'hasna@crous-survival.game',   niveau: 1, rang: 'Bronze', genre: 'feminin',  date_creation: new Date(), parties_jouees: 0 },
+    { pseudo: 'Emilie',  email: 'emilie@crous-survival.game',  niveau: 1, rang: 'Bronze', genre: 'feminin',  date_creation: new Date(), parties_jouees: 0 }
   ]) {
     await db.collection('joueurs').updateOne(
       { pseudo: j.pseudo },
@@ -231,146 +231,42 @@ async function seedDatabase() {
     );
   }
 
-  // ── inventaires (2 exemples liés aux joueurs historiques) ─
+  // ── inventaires (1 par joueur) ────────────────────────────
   if (await db.collection('inventaires').countDocuments() === 0) {
-    const p1 = await db.collection('joueurs').findOne({ pseudo: 'PlayerOne' });
-    const p2 = await db.collection('joueurs').findOne({ pseudo: 'DarkKnight' });
-    if (p1 && p2) {
-      await db.collection('inventaires').insertMany([
-        {
-          joueur_id: p1._id,
-          pseudo: 'PlayerOne',
-          monnaie_virtuelle: 2500,
-          objets_possedes: ['fork-standard', 'heated-forks'],
-          equipements_sauvegardes: ['Heated Forks', 'Kit de soin'],
-          charge_maximale: 50,
-          slots_utilises: 2,
-          derniere_modification: new Date('2024-03-15')
-        },
-        {
-          joueur_id: p2._id,
-          pseudo: 'DarkKnight',
-          monnaie_virtuelle: 3400,
-          objets_possedes: ['fork-standard', 'plasma-forks'],
-          equipements_sauvegardes: ['Plasma Forks', 'Boîte de munitions'],
-          charge_maximale: 50,
-          slots_utilises: 2,
-          derniere_modification: new Date('2024-03-18')
-        }
-      ]);
-      console.log('  ✓ inventaires seedé');
-    }
-  }
-
-  // ── transactionsAchats (2 exemples historiques) ───────────
-  if (await db.collection('transactionsAchats').countDocuments() === 0) {
-    const p1 = await db.collection('joueurs').findOne({ pseudo: 'PlayerOne' });
-    const p2 = await db.collection('joueurs').findOne({ pseudo: 'DarkKnight' });
-    const carte = await db.collection('cartesJeu').findOne({ fichier: '01-intro' });
-    if (p1 && p2) {
-      await db.collection('transactionsAchats').insertMany([
-        {
-          joueur_id: p1._id,
-          pseudo: 'PlayerOne',
-          date_achat: new Date('2024-03-15'),
-          montant_total: 900,
-          objets_achetes: ['heated-forks'],
-          noms_objets: ['Heated Forks'],
-          moyen_paiement: 'Carte bancaire',
-          statut: 'completee',
-          devise: 'Crédits virtuels'
-        },
-        {
-          joueur_id: p2._id,
-          pseudo: 'DarkKnight',
-          date_achat: new Date('2024-03-18'),
-          montant_total: 1200,
-          objets_achetes: ['plasma-forks'],
-          noms_objets: ['Plasma Forks'],
-          moyen_paiement: 'PayPal',
-          statut: 'completee',
-          devise: 'Crédits virtuels'
-        }
-      ]);
-      console.log('  ✓ transactionsAchats seedé');
-    }
-  }
-
-  // ── parties (2 exemples historiques) ──────────────────────
-  if (await db.collection('parties').countDocuments() === 0) {
-    const p1 = await db.collection('joueurs').findOne({ pseudo: 'PlayerOne' });
-    const p2 = await db.collection('joueurs').findOne({ pseudo: 'DarkKnight' });
-    const carte1 = await db.collection('cartesJeu').findOne({ fichier: '01-intro' });
-    const carte2 = await db.collection('cartesJeu').findOne({ fichier: '02-corridor' });
-    await db.collection('parties').insertMany([
-      {
-        joueur_id: p1 ? p1._id : null,
-        pseudo_joueur: 'PlayerOne',
-        carte_id: carte1 ? carte1._id : null,
-        niveau_carte: '01-intro',
-        mode: 'Solo',
-        heure_debut: new Date('2024-03-20T18:00:00'),
-        heure_fin: new Date('2024-03-20T18:45:00'),
-        statut: 'terminee',
-        raison_fin: 'level_complete',
-        score: 850,
-        kills: 1,
-        items_ramasses: 2,
-        tirs: 34,
-        version_jeu: 'crous-survival-1.0'
-      },
-      {
-        joueur_id: p2 ? p2._id : null,
-        pseudo_joueur: 'DarkKnight',
-        carte_id: carte2 ? carte2._id : null,
-        niveau_carte: '02-corridor',
-        mode: 'Solo',
-        heure_debut: new Date('2024-03-22T20:00:00'),
-        heure_fin: new Date('2024-03-22T20:30:00'),
-        statut: 'terminee',
-        raison_fin: 'mort',
-        score: 1200,
-        kills: 3,
-        items_ramasses: 4,
-        tirs: 67,
-        version_jeu: 'crous-survival-1.0'
+    for (const pseudo of ['Oussama', 'Louis', 'Hasna', 'Emilie']) {
+      const joueur = await db.collection('joueurs').findOne({ pseudo });
+      if (joueur) {
+        await db.collection('inventaires').updateOne(
+          { joueur_id: joueur._id },
+          { $setOnInsert: {
+              joueur_id: joueur._id,
+              pseudo,
+              monnaie_virtuelle: 3000,
+              objets_possedes: ['fork-standard'],
+              equipements_sauvegardes: ['Fork Standard'],
+              charge_maximale: 50,
+              slots_utilises: 1,
+              derniere_modification: new Date()
+          }},
+          { upsert: true }
+        );
       }
-    ]);
+    }
+    console.log('  ✓ inventaires seedé');
+  }
+
+  // ── transactionsAchats (vide — rempli par le jeu) ─────────
+  if (await db.collection('transactionsAchats').countDocuments() === 0) {
+    console.log('  ✓ transactionsAchats seedé');
+  }
+
+  // ── parties (vide — rempli par le jeu) ───────────────────
+  if (await db.collection('parties').countDocuments() === 0) {
     console.log('  ✓ parties seedé');
   }
 
-  // ── evenementsTelemetrie (exemples historiques) ───────────
+  // ── evenementsTelemetrie (vide — rempli par le jeu) ──────
   if (await db.collection('evenementsTelemetrie').countDocuments() === 0) {
-    const partie1 = await db.collection('parties').findOne({ pseudo_joueur: 'PlayerOne' });
-    const partie2 = await db.collection('parties').findOne({ pseudo_joueur: 'DarkKnight' });
-    await db.collection('evenementsTelemetrie').insertMany([
-      {
-        partie_id: partie1 ? partie1._id : null,
-        pseudo_joueur: 'PlayerOne',
-        genre: 'male',
-        type_evenement: 'elimination',
-        horodatage: new Date('2024-03-20T18:30:00'),
-        donnees_evenement: {
-          personnage: 'PlayerOne',
-          cible: 'Robot',
-          degats: 80,
-          description: 'PlayerOne a éliminé Robot',
-          kills_total: 1
-        }
-      },
-      {
-        partie_id: partie2 ? partie2._id : null,
-        pseudo_joueur: 'DarkKnight',
-        genre: 'male',
-        type_evenement: 'victoire',
-        horodatage: new Date('2024-03-22T20:25:00'),
-        donnees_evenement: {
-          personnage: 'DarkKnight',
-          score: 1200,
-          description: 'DarkKnight termine le niveau avec 1200 points'
-        }
-      }
-    ]);
     console.log('  ✓ evenementsTelemetrie seedé');
   }
 }
