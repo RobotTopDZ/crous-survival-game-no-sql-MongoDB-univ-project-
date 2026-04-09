@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Crous Survival</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="description" content="Crous Survival — WebGL FPS with MongoDB NoSQL integration">
+	<meta name="author" content="Oussama, Louis, Hasna, Emilie">
+
+	<link href="css/bootstrap.min.css" rel="stylesheet">
+	<style type="text/css">
+		body {
+			padding-top: 20px;
+			padding-bottom: 40px;
+			color: #aaa;
+			background-color: #111;
+		}
+
+		.container-narrow {
+			margin: 0 auto;
+			max-width: 700px;
+		}
+			.container-narrow > hr {
+			margin: 30px 0;
+		}
+
+		.jumbotron {
+			margin: 30px 0;
+			text-align: center;
+		}
+		.jumbotron h1 {
+			font-size: 72px;
+			line-height: 1;
+		}
+		.jumbotron .btn-large {
+			font-size: 21px;
+			padding: 14px 24px;
+		}
+
+		.marketing {
+			margin: 30px 0;
+		}
+		.marketing p + h4 {
+			margin-top: 28px;
+		}
+
+		.red { color: red; }
+		.alert a { color: blue; }
+		#webgl-error { display: none; }
+		#firefox-warning { display: none; }
+		#angle-warning { display: none; }
+	</style>
+	<link href="css/bootstrap-responsive.min.css" rel="stylesheet">
+
+	<!-- HTML5 shim, for IE6-8 support of HTML5 elements -->
+	<!--[if lt IE 9]>
+		<script src="http://html5shim.googlecode.com/svn/trunk/html5.js"></script>
+	<![endif]-->
+
+	<script>
+		var _gaq = _gaq || [];
+		_gaq.push(['_setAccount', 'UA-32826962-1']);
+		_gaq.push(['_trackPageview']);
+		(function() {
+			var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+			ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+			var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+		})();
+	</script>
+</head>
+
+<body>
+
+	<div class="container-narrow">
+
+		<div class="masthead">
+			<ul class="nav nav-pills pull-right">
+				<li><a href="#about">About</a></li>
+				<li><a href="game.html">Play</a></li>
+				<li><a href="https://github.com/RobotTopDZ/crous-survival-game-no-sql-MongoDB-univ-project-">GitHub</a></li>
+			</ul>
+		<h3 class="muted">Crous Survival</h3>
+		</div>
+
+		<hr/>
+
+		<div class="jumbotron">
+			<h1>3D Sci-fi FPS for the Modern Web!</h1>
+			<p class="lead">Battle against killer robots with your powerful
+			fork gun in this open source 3d first-person shooter.</p>
+			<img class="shot" src="assets/shot-1.png" alt="Screenshot" title="Screenshot" width="320" height="240"></img>
+			&nbsp;
+			<img class="shot" src="assets/shot-2.png" alt="Screenshot" title="Screenshot" width="320" height="240"></img>
+			<br/><br/>
+			<a class="btn btn-large btn-success" href="game.html">Play!</a>
+			<a class="btn btn-small" href="#video">Video</a>
+			<p/>
+			<div id="webgl-error" class="alert alert-error">
+				Oh no! Your browser or GPU doesn't seem to support <a href="http://get.webgl.org/">WebGL</a>.
+				Unfortunately you can't play the game without it.
+			</div>
+			<div id="angle-warning" class="alert">
+				<button type="button" class="close" data-dismiss="alert">×</button>
+				You may be affected by ANGLE/browser bug.<br/>
+				Try disabling <em>shadows</em> in the options and reloading the game if there are missing textures.
+			</div>
+			<div id="firefox-warning" class="alert">
+				<button type="button" class="close" data-dismiss="alert">×</button>
+				You seem to be using Firefox. It has bad performance and reduced features.<br/>
+				Check out <a href="https://github.com/tapio/plasma-forks/wiki/Performance-Tips">Performance Tips</a> or switch to Chrome.
+			</div>
+		</div>
+
+		<hr id="about"/>
+
+		<div class="row-fluid marketing">
+			<div class="span6">
+				<h4>System Requirements</h4>
+				<p><ul>
+					<li>Latest version of Chrome
+						<ul>
+							<li>Currently on Windows, you might need to launch it with <strong>--use-gl=desktop</strong> flag or disable shadows due to ANGLE bugs</li>
+							<li>Firefox kind of works too, but has bad performance and some missing features</li>
+							<li>IE does not support WebGL and Opera is broken</li>
+						</ul>
+					</li>
+					<li><strong class="red">Excellent dedicated GPU and drivers</strong> (both must not be blacklisted for WebGL by the browser vendors)</li>
+					<li><strong class="red">Fast CPU and 1GB of free RAM</strong> so that JavaScript runs well</li>
+				</ul></p>
+
+				<h4>Features</h4>
+				<p><ul>
+					<li>Single-player campaign</li>
+					<li>Editor for creating and sharing more levels</li>
+					<li>High quality textures, models etc</li>
+					<li>Rigid body dynamics, i.e. physics</li>
+					<li>Dynamic lighting with shadows</li>
+					<li>Post-processing effects</li>
+					<li>Spatial audio</li>
+				</ul></p>
+
+				<h4>GitHub Game Off 2012</h4>
+				<p>This game was made for GitHub's <a href="https://github.com/blog/1303-github-game-off">Game Off 2012</a> challenge.
+				Since existing engines were allowed, I took <a href="http://tapio.github.com/darkcorners/">Dark Corners</a>,
+				completely replaced the medieval-themed assets with a sci-fi setting, implemented stuff needed for a shooter,
+				such as sounds, weapons, "power-ups", smarter enemies etc. and came up with this new game, complete with a short campaign.
+				Unfortunately, the game did not place within the 18 (of around 200 playable) entries mentioned
+				<a href="https://github.com/blog/1337-github-game-off-winners">in the winners.</a></p>
+			</div>
+
+			<div class="span6">
+				<h4>Troubleshooting</h4>
+				<p>If you experience problems, follow these steps:
+				<ol>
+					<li>Check that your system fulfills the system requirements on the left.</li>
+					<li>Read the <a href="https://github.com/tapio/plasma-forks/wiki/Known-Issues">
+						Known Issues</a> wiki page.</li>
+					<li>Check out the <a href="https://github.com/tapio/plasma-forks/wiki/Performance-Tips">
+						Performance Tips</a> wiki page if needed.</li>
+					<li>If the above didn't solve the problem, you are welcome to
+						<a href="https://github.com/tapio/plasma-forks/issues/new">file an issue</a>.</li>
+				</ol></p>
+
+				<h4>Editor</h4>
+				<p>There is also a level editor for creating and editing levels for the game.
+				For maximum productivity and minimal learning curve, the editor is 2D, but
+				you can test your creation very easily with a push of a button.</p>
+				<p>Levels can be exported and then shared with friends.</p>
+				<p><a class="btn btn-inverse" href="editor/">Launch editor &raquo;</a></p>
+
+				<h4>Open Source</h4>
+				<p>This game is open source under the very permissive MIT license, so you can freely study and modify it.
+				Assets have different but still free licenses. Everything is available at GitHub.</p>
+				<p><a class="btn btn-inverse" href="https://github.com/tapio/plasma-forks/">Project page @ GitHub &raquo;</a></p>
+			</div>
+		</div>
+
+		<iframe id="video" width="700" height="394" src="http://www.youtube.com/embed/SS7yeHJUnFo" frameborder="0" allowfullscreen></iframe>
+
+		<hr/>
+
+		<footer>
+			<p class="muted"><small>&copy; Tapio Vierros 2012</small>
+			&nbsp;|&nbsp;
+			<small><a href="credits.html">Credits</a></small></p>
+		</footer>
+
+	</div>
+
+	<script src="libs/jquery-1.8.1.min.js"></script>
+	<script src="libs/bootstrap.min.js"></script>
+	<script>
+		// Warnings and errors
+		var hasWebGL;
+		try {
+			hasWebGL = !!window.WebGLRenderingContext && !!document.createElement('canvas').getContext('experimental-webgl');
+		} catch( e ) { hasWebGL = false; }
+		if (!hasWebGL) $("#webgl-error").show();
+		var isFirefox = /Firefox/i.test(navigator.userAgent);
+		var isChrome = /Chrome/i.test(navigator.userAgent);
+		var isWindows = /Win/i.test(navigator.platform);
+		if (isFirefox) $("#firefox-warning").show();
+		if (isWindows && (isFirefox || isChrome)) $("#angle-warning").show();
+	</script>
+
+</body>
+</html>

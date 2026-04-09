@@ -1,0 +1,287 @@
+{
+	"title": "L'Arène NoSQL",
+	"next": "[credits]",
+	"roomHeight": 3,
+	"gridSize": 3,
+	"width": 40,
+	"depth": 40,
+	"map": [
+		"                                        ",
+		"                                        ",
+		"   ###############################      ",
+		"   #.............................#      ",
+		"   #.###.#####################.#      ",
+		"   #.#...#...................#.#      ",
+		"   #.#.###.###############.#.#      ",
+		"   #.#.#.................#.#.#      ",
+		"   #.#.#.###########.###.#.#.#      ",
+		"   #.#.#.#.........#.#...#.#.#      ",
+		"   #.#.#.#.#######.#.#.###.#.#      ",
+		"   #.#.#.#.#.....#.#.#.#...#.#      ",
+		"   #.#.#.#.#.###.#.#.#.#.###.#      ",
+		"   #.#.#.#.#.#...#.#.#.#.#...#      ",
+		"   #.#.#.#.#.#.###.#.#.#.#.###      ",
+		"   #.....#.#.#.#...#.#.#.#...#      ",
+		"   #######.#.#.#.###.#.#.#####      ",
+		"           #.#.#.#...#.#.#          ",
+		"   #########.#.#.#####.#.#######    ",
+		"   #.........#.#.......#.......#    ",
+		"   #.#########.#########.#####.#    ",
+		"   #.#         #         #...#.#    ",
+		"   #.###########         #...#.#    ",
+		"   #...........#         #######    ",
+		"   #.###########                    ",
+		"   #.#.........#                    ",
+		"   #.#.#######.#                    ",
+		"   #.#.#.....#.#                    ",
+		"   #.#.#.###.#.#                    ",
+		"   #.#.#.#...#.#                    ",
+		"   #...#.#.###.#                    ",
+		"   #####.#.#...#                    ",
+		"         #.#####                    ",
+		"         #.....#                    ",
+		"         #######                    ",
+		"                                    ",
+		"                                    ",
+		"                                    ",
+		"                                    ",
+		"                                    "
+	],
+	"start": [
+		4.5,
+		3.5
+	],
+	"startAngle": 90,
+	"exit": [
+		6.5,
+		33.5
+	],
+	"materials": {
+		"ceiling": "metal-corrugated-02",
+		"wall": "metal-colored-06",
+		"floor": "metal-colored-02"
+	},
+	"lights": [
+		{
+			"position": {
+				"x": 4.5,
+				"z": 3.5
+			}
+		},
+		{
+			"position": {
+				"x": 4.5,
+				"z": 8.5
+			}
+		},
+		{
+			"position": {
+				"x": 4.5,
+				"z": 14.5
+			}
+		},
+		{
+			"position": {
+				"x": 4.5,
+				"z": 19.5
+			}
+		},
+		{
+			"position": {
+				"x": 10.5,
+				"z": 9.5
+			}
+		},
+		{
+			"position": {
+				"x": 10.5,
+				"z": 19.5
+			}
+		},
+		{
+			"position": {
+				"x": 16.5,
+				"z": 14.5
+			}
+		},
+		{
+			"position": {
+				"x": 22.5,
+				"z": 19.5
+			}
+		},
+		{
+			"position": {
+				"x": 6.5,
+				"z": 27.5
+			}
+		}
+	],
+	"objects": [
+		{
+			"name": "barrel-red",
+			"position": {
+				"x": 6.5,
+				"z": 5.5
+			}
+		},
+		{
+			"name": "barrel-blue",
+			"position": {
+				"x": 8.5,
+				"z": 5.5
+			}
+		},
+		{
+			"name": "military-box",
+			"position": {
+				"x": 6.5,
+				"z": 9.5
+			}
+		},
+		{
+			"name": "gas-tank",
+			"position": {
+				"x": 8.5,
+				"z": 9.5
+			}
+		},
+		{
+			"name": "barrel-rusty",
+			"position": {
+				"x": 8.5,
+				"z": 14.5
+			}
+		},
+		{
+			"name": "trash",
+			"position": {
+				"x": 6.5,
+				"z": 21.5
+			}
+		},
+		{
+			"name": "turbine",
+			"position": {
+				"x": 22.5,
+				"z": 20.5
+			}
+		}
+	],
+	"items": [
+		{
+			"name": "health-box",
+			"position": {
+				"x": 12.5,
+				"z": 11.5
+			}
+		},
+		{
+			"name": "ammo-box",
+			"position": {
+				"x": 18.5,
+				"z": 14.5
+			}
+		},
+		{
+			"name": "heated-forks-box",
+			"position": {
+				"x": 10.5,
+				"z": 20.5
+			}
+		},
+		{
+			"name": "plasma-forks-box",
+			"position": {
+				"x": 6.5,
+				"z": 30.5
+			}
+		}
+	],
+	"monsters": [
+		{
+			"name": "robot",
+			"position": {
+				"x": 10.5,
+				"z": 5.5
+			},
+			"angle": 270
+		},
+		{
+			"name": "robot",
+			"position": {
+				"x": 14.5,
+				"z": 11.5
+			},
+			"angle": 180
+		},
+		{
+			"name": "robot",
+			"position": {
+				"x": 20.5,
+				"z": 14.5
+			},
+			"angle": 90
+		},
+		{
+			"name": "robot",
+			"position": {
+				"x": 10.5,
+				"z": 19.5
+			},
+			"angle": 0
+		},
+		{
+			"name": "robot",
+			"position": {
+				"x": 6.5,
+				"z": 24.5
+			},
+			"angle": 270
+		},
+		{
+			"name": "robot",
+			"position": {
+				"x": 8.5,
+				"z": 29.5
+			},
+			"angle": 180
+		},
+		{
+			"name": "kafar",
+			"position": {
+				"x": 14.5,
+				"z": 21.5
+			},
+			"angle": 270
+		},
+		{
+			"name": "kafar",
+			"position": {
+				"x": 8.5,
+				"z": 27.5
+			},
+			"angle": 90
+		}
+	],
+	"triggers": [
+		{
+			"position": {
+				"x": 4.5,
+				"z": 3.5
+			},
+			"radius": 3,
+			"type": "message",
+			"message": "Bienvenue dans la NoSQL Arena. Tous vos actes sont enregistrés dans MongoDB en temps réel."
+		},
+		{
+			"position": {
+				"x": 10.5,
+				"z": 20.5
+			},
+			"radius": 2,
+			"type": "message",
+			"message": "Zone de données. Les armes plasma se trouvent plus loin — chaque pickup déclenche un INSERT dans MongoDB."
+		}
+	]
+}

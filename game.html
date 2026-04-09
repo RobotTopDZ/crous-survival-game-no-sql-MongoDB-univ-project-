@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Crous Fork Survival × MongoDB</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+  <link href='http://fonts.googleapis.com/css?family=Black+Ops+One|Orbitron:400,700' rel='stylesheet' type='text/css'>
+  <link href="css/style.css" rel="stylesheet" type="text/css" />
+
+  <style>
+  /* ═══════════════════════════════════════════════════════
+     MODAL BASE
+  ═══════════════════════════════════════════════════════ */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.93);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 99999;
+    font-family: 'Orbitron', 'Courier New', monospace;
+  }
+  .modal-overlay.hidden { display: none; }
+
+  /* ═══════════════════════════════════════════════════════
+     STEP 1 — CHARACTER SELECTION
+  ═══════════════════════════════════════════════════════ */
+  #screen-character .box {
+    background: linear-gradient(160deg, #050e08, #0a1a10);
+    border: 2px solid #00ff88;
+    border-radius: 14px;
+    padding: 36px 44px 30px;
+    width: 760px;
+    box-shadow: 0 0 60px rgba(0,255,136,0.2);
+    text-align: center;
+  }
+  #screen-character h1 {
+    color: #00ff88; font-size: 28px; letter-spacing: 4px; margin: 0 0 4px;
+    font-family: 'Black Ops One', cursive;
+  }
+  #screen-character .subtitle {
+    color: #555; font-size: 11px; letter-spacing: 2px; margin-bottom: 30px;
+  }
+
+  /* ═══════════════════════════════════════════════════════
+     STEP 3 — MAP SELECTION
+  ═══════════════════════════════════════════════════════ */
+  #screen-map .box {
+    background: linear-gradient(160deg, #080a18, #0f1228);
+    border: 2px solid #ff8800;
+    border-radius: 14px;
+    padding: 32px 40px 28px;
+    width: 820px;
+    box-shadow: 0 0 60px rgba(255,136,0,0.18);
+    text-align: center;
+  }
+  #screen-map h2 { color: #ff8800; font-size: 22px; letter-spacing: 3px; margin: 0 0 4px; }
+  #screen-map .subtitle { color: #555; font-size: 10px; margin-bottom: 22px; }
+
+  .map-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  /* 5 maps: 3 on row 1, 2 centered on row 2 */
+  .map-grid .map-card:nth-child(4) { grid-column: 1; }
+  .map-grid .map-card:nth-child(5) { grid-column: 2; }
+
+  .map-card {
+    border: 2px solid #2a2a1a;
+    border-radius: 11px;
+    padding: 16px 14px 14px;
+    cursor: pointer;
+    transition: all 0.22s;
+    background: rgba(0,0,0,0.5);
+    position: relative;
+    text-align: left;
+  }
+  .map-card:hover { border-color: #ff8800; background: rgba(255,136,0,0.06); transform: translateY(-3px); box-shadow: 0 6px 24px rgba(255,136,0,0.15); }
+  .map-card.selected { border-color: #ff8800; background: rgba(255,136,0,0.1); box-shadow: 0 0 22px rgba(255,136,0,0.25); }
+  .map-card.selected::after { content: '✓'; position:absolute; top:10px; right:12px; color:#ff8800; font-size:16px; font-weight:bold; text-shadow:0 0 8px #ff8800; }
+
+  .map-minimap {
+    width: 100%; height: 70px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    background: rgba(255,136,0,0.06);
+    border: 1px solid #3a2a10;
+    overflow: hidden;
+    position: relative;
+  }
+  .map-minimap svg { width: 100%; height: 100%; }
+
+  .map-name { color: #ff8800; font-size: 12px; font-weight: bold; letter-spacing: 2px; margin-bottom: 4px; }
+  .map-env  { color: #888; font-size: 9px; letter-spacing: 1px; margin-bottom: 6px; text-transform: uppercase; }
+  .map-desc { color: #666; font-size: 9px; line-height: 1.5; margin-bottom: 8px; }
+  .map-tags {
+    display: flex; gap: 5px; flex-wrap: wrap;
+  }
+  .map-tag {
+    font-size: 8px; padding: 1px 6px; border-radius: 8px; letter-spacing: 0.5px;
+    background: rgba(255,136,0,0.15); color: #ffaa44; border: 1px solid #ff880033;
+  }
+  .map-tag.diff-easy   { background: rgba(0,255,136,0.12); color:#00ff88; border-color:#00ff8833; }
+  .map-tag.diff-normal { background: rgba(255,200,0,0.12);  color:#ffc800; border-color:#ffc80033; }
+  .map-tag.diff-hard   { background: rgba(255,60,60,0.12);  color:#ff5555; border-color:#ff555533; }
+  .map-tag.diff-expert { background: rgba(180,0,255,0.12);  color:#dd44ff; border-color:#dd44ff33; }
+
+  .btn-launch {
+    background: #ff8800; color: #000; border: none; border-radius: 8px;
+    font-size: 15px; font-weight: bold; padding: 13px 48px;
+    cursor: pointer; letter-spacing: 2px; font-family: 'Orbitron', monospace;
+    transition: all 0.2s;
+  }
+  .btn-launch:hover:not(:disabled) { background: #dd7700; transform: scale(1.02); }
+  .btn-launch:disabled { background: #2a2000; color: #555; cursor: not-allowed; transform: none; }
+
+  .char-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .char-card {
+    border: 2px solid #1a2a3a;
+    border-radius: 12px;
+    padding: 20px 12px 16px;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(10,15,30,0.85) 100%);
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+  .char-card::before {
+    content: ''; position: absolute; inset: 0; opacity: 0;
+    transition: opacity 0.25s;
+    background: linear-gradient(180deg, transparent 40%, rgba(70,130,255,0.08) 100%);
+  }
+  .char-card.female::before { background: linear-gradient(180deg, transparent 40%, rgba(255,100,180,0.08) 100%); }
+  .char-card:hover::before  { opacity: 1; }
+  .char-card:hover  { border-color: #4682ff; transform: translateY(-4px); box-shadow: 0 8px 30px rgba(70,130,255,0.2); }
+  .char-card.female:hover { border-color: #ff64b4; box-shadow: 0 8px 30px rgba(255,100,180,0.2); }
+  .char-card.selected { border-color: #00ff88; background: linear-gradient(180deg,rgba(0,20,10,0.9),rgba(0,40,20,0.9)); box-shadow: 0 0 24px rgba(0,255,136,0.3); }
+  .char-card.selected::after {
+    content: '✓'; position: absolute; top: 10px; right: 12px;
+    color: #00ff88; font-size: 16px; font-weight: bold;
+    text-shadow: 0 0 8px #00ff88;
+  }
+
+  .char-avatar {
+    width: 110px; height: 140px;
+    margin: 0 auto 14px;
+    position: relative;
+    overflow: visible;
+  }
+  /* SVG character silhouette — drawn inline per card */
+  .char-avatar svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 12px currentColor); }
+  .char-card.male   .char-avatar { color: #4682ff; }
+  .char-card.female .char-avatar { color: #ff64b4; }
+
+  .char-name {
+    font-size: 15px; font-weight: bold; letter-spacing: 3px; margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .char-card.male   .char-name { color: #4682ff; text-shadow: 0 0 10px rgba(70,130,255,0.6); }
+  .char-card.female .char-name { color: #ff64b4; text-shadow: 0 0 10px rgba(255,100,180,0.6); }
+
+  .char-desc { color: #666; font-size: 9px; line-height: 1.6; }
+
+  .btn-next {
+    background: #00ff88; color: #000; border: none;
+    border-radius: 8px; font-size: 15px; font-weight: bold;
+    padding: 13px 48px; cursor: pointer; letter-spacing: 2px;
+    font-family: 'Orbitron', monospace;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-next:hover   { background: #00dd77; transform: scale(1.02); }
+  .btn-next:disabled { background: #1a3d2a; color: #555; cursor: not-allowed; transform: none; }
+
+  /* ═══════════════════════════════════════════════════════
+     STEP 2 — WEAPON SHOP (transactionsAchats)
+  ═══════════════════════════════════════════════════════ */
+  #screen-shop .box {
+    background: linear-gradient(160deg, #0a0a14, #101025);
+    border: 2px solid #6644ff;
+    border-radius: 14px;
+    padding: 32px 40px 28px;
+    width: 720px;
+    box-shadow: 0 0 60px rgba(100,68,255,0.2);
+    text-align: center;
+  }
+  #screen-shop h2 { color: #6644ff; font-size: 22px; letter-spacing: 3px; margin: 0 0 4px; }
+  #screen-shop .subtitle { color: #555; font-size: 10px; margin-bottom: 6px; }
+  #screen-shop .wallet {
+    color: #ffcc00; font-size: 13px; margin-bottom: 22px; letter-spacing: 1px;
+  }
+  #screen-shop .wallet span { font-size: 20px; font-weight: bold; }
+
+  .shop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .shop-item {
+    border: 2px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 16px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(0,0,0,0.4);
+    position: relative;
+  }
+  .shop-item:hover:not(.owned):not(.cant-afford) { border-color: #6644ff; background: rgba(100,68,255,0.08); }
+  .shop-item.selected  { border-color: #6644ff; background: rgba(100,68,255,0.14); }
+  .shop-item.owned     { border-color: #00ff88; background: rgba(0,255,136,0.07); cursor: default; }
+  .shop-item.cant-afford { opacity: 0.45; cursor: not-allowed; }
+
+  .shop-item .item-icon { font-size: 0; margin-bottom: 10px; line-height: 0; }
+  .shop-item .item-icon svg { width: 48px; height: 48px; display: block; margin: 0 auto; }
+  .shop-item .item-name { color: #ddd; font-size: 12px; font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; }
+  .shop-item .item-stats { color: #888; font-size: 9px; line-height: 1.6; }
+  .shop-item .item-price {
+    margin-top: 10px; font-size: 14px; font-weight: bold;
+    color: #ffcc00;
+  }
+  .shop-item .item-price.free { color: #00ff88; }
+  .shop-item .badge-owned {
+    position: absolute; top: 8px; right: 8px;
+    background: #00ff88; color: #000; font-size: 8px;
+    padding: 2px 6px; border-radius: 8px; font-weight: bold; letter-spacing: 1px;
+  }
+  .shop-item .badge-selected {
+    position: absolute; top: 8px; right: 8px;
+    background: #6644ff; color: #fff; font-size: 8px;
+    padding: 2px 6px; border-radius: 8px; font-weight: bold;
+  }
+  .shop-item .rarete {
+    font-size: 8px; letter-spacing: 1px; padding: 1px 6px; border-radius: 8px;
+    display: inline-block; margin-bottom: 6px;
+  }
+  .rarete.Légendaire { background: rgba(255,165,0,0.2); color: #ffaa44; }
+  .rarete.Rare       { background: rgba(100,68,255,0.2); color: #a088ff; }
+  .rarete.Commun     { background: rgba(120,120,120,0.2); color: #aaa; }
+
+  .shop-actions { display: flex; gap: 12px; justify-content: center; align-items: center; }
+  .btn-buy {
+    background: #6644ff; color: #fff; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: bold; padding: 12px 36px;
+    cursor: pointer; letter-spacing: 2px; font-family: 'Orbitron', monospace;
+    transition: background 0.2s;
+  }
+  .btn-buy:hover:not(:disabled) { background: #4422dd; }
+  .btn-buy:disabled { background: #2a2a4a; color: #555; cursor: not-allowed; }
+  .btn-play {
+    background: #00ff88; color: #000; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: bold; padding: 12px 36px;
+    cursor: pointer; letter-spacing: 2px; font-family: 'Orbitron', monospace;
+    transition: all 0.2s;
+  }
+  .btn-play:hover { background: #00dd77; transform: scale(1.02); }
+
+  .shop-log {
+    font-size: 9px; color: #555; margin-top: 10px; min-height: 16px;
+    letter-spacing: 1px;
+  }
+  .shop-log.ok  { color: #00ff88; }
+  .shop-log.err { color: #ff4444; }
+
+  /* ═══════════════════════════════════════════════════════
+     NOSQL LIVE PANEL (in-game overlay)
+  ═══════════════════════════════════════════════════════ */
+  #nosql-panel {
+    position: fixed; top: 10px; right: 10px; width: 330px;
+    background: rgba(0,0,0,0.85); border: 1px solid #00ff88;
+    border-radius: 9px; font-family: 'Courier New', monospace; font-size: 11px;
+    color: #e0e0e0; z-index: 9999; overflow: hidden;
+    box-shadow: 0 0 22px rgba(0,255,136,0.2);
+    display: none;
+  }
+  #nosql-panel.visible { display: block; }
+  #nosql-panel.collapsed #nosql-panel-body { display: none; }
+
+  #nosql-panel-header {
+    background: linear-gradient(90deg, #003322, #005533);
+    padding: 7px 12px; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid #00ff88; cursor: pointer; user-select: none;
+  }
+  .dot { width:8px; height:8px; border-radius:50%; background:#00ff88; animation: blink 1.2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.2} }
+  #nosql-panel-header .panel-title { color:#00ff88; font-weight:bold; font-size:12px; letter-spacing:1px; flex:1; }
+  #nosql-panel-header .char-badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 8px;
+    font-weight: bold; letter-spacing: 1px;
+  }
+  .char-badge.male   { background: rgba(70,130,255,0.25); color: #8ab4ff; }
+  .char-badge.female { background: rgba(255,100,180,0.25); color: #ffaadd; }
+  #panel-toggle { color: #555; font-size: 10px; cursor: pointer; }
+
+  #nosql-panel-body { padding: 8px 10px; }
+
+  #nosql-stats { display:flex; gap:6px; margin-bottom:8px; }
+  .ns-stat { flex:1; background:rgba(0,255,136,0.07); border:1px solid #00ff8833; border-radius:5px; padding:4px 6px; text-align:center; }
+  .ns-val  { font-size:18px; font-weight:bold; color:#00ff88; display:block; }
+  .ns-lbl  { font-size:9px; color:#888; text-transform:uppercase; }
+
+  #nosql-feed-title { color:#00ff88; font-size:10px; text-transform:uppercase; letter-spacing:1px; margin-bottom:5px; border-bottom:1px solid #1a3d2a; padding-bottom:3px; }
+  #nosql-feed { max-height:200px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#00ff88 #111; }
+  #nosql-feed::-webkit-scrollbar { width:4px; }
+  #nosql-feed::-webkit-scrollbar-thumb { background:#00ff88; border-radius:2px; }
+
+  .ns-event { display:flex; align-items:flex-start; gap:6px; padding:3px 0; border-bottom:1px solid #0d1f14; animation:slideIn 0.3s ease; }
+  @keyframes slideIn { from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none} }
+  .ns-event .ns-icon { font-size:13px; flex-shrink:0; line-height:1.4; }
+  .ns-event .ns-info { flex:1; min-width:0; }
+  .ns-type { font-weight:bold; font-size:10px; }
+  .ns-detail { color:#999; font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ns-time  { color:#555; font-size:9px; flex-shrink:0; }
+
+  .ns-type.kill           { color:#ff4444; }
+  .ns-type.shoot          { color:#ffaa00; }
+  .ns-type.damage_taken   { color:#ff8800; }
+  .ns-type.item_pickup    { color:#44ddff; }
+  .ns-type.death          { color:#ff2222; }
+  .ns-type.level_complete { color:#88ff44; }
+  .ns-type.reload         { color:#aaa; }
+  .ns-type.session_start  { color:#00ff88; }
+  .ns-type.achat          { color:#ffcc00; }
+  .ns-type.victoire       { color:#88ff44; }
+  .ns-type.elimination    { color:#ff4444; }
+
+  #nosql-session {
+    margin-top:7px; background:rgba(0,255,136,0.05); border:1px solid #1a3d2a;
+    border-radius:4px; padding:4px 8px; display:flex; gap:10px; font-size:10px; flex-wrap:wrap;
+  }
+  #nosql-session span { color:#00ff88; font-weight:bold; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 1 — CHARACTER SELECTION
+═══════════════════════════════════════════════════════ -->
+<div id="screen-character" class="modal-overlay">
+  <div class="box">
+    <h1>CROUS FORK SURVIVAL</h1>
+    <div class="subtitle">PROJET NOSQL — MONGODB · CHOISISSEZ VOTRE PERSONNAGE</div>
+
+    <div class="char-grid">
+
+      <!-- OUSSAMA — male soldier silhouette -->
+      <div class="char-card male" data-name="Oussama" data-gender="male" onclick="selectChar(this)">
+        <div class="char-avatar">
+          <svg viewBox="0 0 100 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- glow halo -->
+            <circle cx="50" cy="22" r="20" fill="rgba(70,130,255,0.08)" stroke="#4682ff" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <!-- head -->
+            <ellipse cx="50" cy="22" rx="13" ry="14" fill="#1a2a4a" stroke="#4682ff" stroke-width="2"/>
+            <!-- helmet visor -->
+            <path d="M38 20 Q50 28 62 20" stroke="#4682ff" stroke-width="1.5" fill="rgba(70,130,255,0.3)"/>
+            <rect x="42" y="14" width="16" height="8" rx="3" fill="rgba(70,130,255,0.25)" stroke="#4682ff" stroke-width="1"/>
+            <!-- neck -->
+            <rect x="46" y="35" width="8" height="5" fill="#1a2a4a" stroke="#4682ff" stroke-width="1"/>
+            <!-- torso — armored -->
+            <path d="M32 40 L68 40 L72 90 L28 90 Z" fill="#0d1a30" stroke="#4682ff" stroke-width="2"/>
+            <!-- chest plate -->
+            <path d="M40 42 L60 42 L63 70 L37 70 Z" fill="rgba(70,130,255,0.15)" stroke="#4682ff" stroke-width="1"/>
+            <!-- chest detail lines -->
+            <line x1="50" y1="42" x2="50" y2="70" stroke="#4682ff" stroke-width="0.8" opacity="0.5"/>
+            <line x1="40" y1="55" x2="60" y2="55" stroke="#4682ff" stroke-width="0.8" opacity="0.5"/>
+            <!-- shoulder pads -->
+            <path d="M32 40 Q22 42 20 55 L28 55 L32 42 Z" fill="#1a2a4a" stroke="#4682ff" stroke-width="1.5"/>
+            <path d="M68 40 Q78 42 80 55 L72 55 L68 42 Z" fill="#1a2a4a" stroke="#4682ff" stroke-width="1.5"/>
+            <!-- left arm + gun -->
+            <path d="M28 55 L20 55 L18 85 L28 85 Z" fill="#0d1a30" stroke="#4682ff" stroke-width="1.5"/>
+            <rect x="10" y="72" width="20" height="6" rx="2" fill="#4682ff" opacity="0.7"/>
+            <rect x="6" y="73" width="8" height="4" rx="1" fill="#4682ff"/>
+            <!-- right arm -->
+            <path d="M72 55 L80 55 L82 85 L72 85 Z" fill="#0d1a30" stroke="#4682ff" stroke-width="1.5"/>
+            <!-- legs -->
+            <path d="M28 90 L38 90 L36 130 L26 130 Z" fill="#0d1a30" stroke="#4682ff" stroke-width="1.5"/>
+            <path d="M62 90 L72 90 L74 130 L64 130 Z" fill="#0d1a30" stroke="#4682ff" stroke-width="1.5"/>
+            <!-- boots -->
+            <rect x="22" y="126" width="18" height="8" rx="3" fill="#1a2a4a" stroke="#4682ff" stroke-width="1"/>
+            <rect x="60" y="126" width="18" height="8" rx="3" fill="#1a2a4a" stroke="#4682ff" stroke-width="1"/>
+            <!-- glow scan line -->
+            <line x1="20" y1="65" x2="80" y2="65" stroke="#4682ff" stroke-width="0.5" opacity="0.3"/>
+            <!-- eye glow -->
+            <ellipse cx="50" cy="19" rx="4" ry="2" fill="#4682ff" opacity="0.6"/>
+          </svg>
+        </div>
+        <div class="char-name">OUSSAMA</div>
+        <div class="char-desc">Stratège redoutable<br/>Précision maximale<br/>Spécialiste plasma</div>
+      </div>
+
+      <!-- LOUIS — male sniper silhouette -->
+      <div class="char-card male" data-name="Louis" data-gender="male" onclick="selectChar(this)">
+        <div class="char-avatar">
+          <svg viewBox="0 0 100 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="22" r="20" fill="rgba(70,130,255,0.06)" stroke="#4682ff" stroke-width="1" stroke-dasharray="3 4"/>
+            <!-- head + hood -->
+            <ellipse cx="50" cy="22" rx="13" ry="14" fill="#1a2a4a" stroke="#4682ff" stroke-width="2"/>
+            <path d="M37 15 Q50 8 63 15 L65 30 Q50 35 35 30 Z" fill="#0d1520" stroke="#4682ff" stroke-width="1.5" opacity="0.85"/>
+            <ellipse cx="50" cy="22" rx="7" ry="5" fill="rgba(70,130,255,0.2)" stroke="#4682ff" stroke-width="1"/>
+            <!-- neck -->
+            <rect x="46" y="35" width="8" height="5" fill="#1a2a4a" stroke="#4682ff" stroke-width="1"/>
+            <!-- sleek torso -->
+            <path d="M34 40 L66 40 L70 88 L30 88 Z" fill="#0d1520" stroke="#4682ff" stroke-width="2"/>
+            <path d="M42 43 L58 43 L61 72 L39 72 Z" fill="rgba(70,130,255,0.12)" stroke="#4682ff" stroke-width="0.8"/>
+            <!-- tech pattern -->
+            <rect x="44" y="50" width="12" height="3" rx="1" fill="rgba(70,130,255,0.4)"/>
+            <rect x="44" y="57" width="8" height="2" rx="1" fill="rgba(70,130,255,0.3)"/>
+            <rect x="44" y="63" width="10" height="2" rx="1" fill="rgba(70,130,255,0.3)"/>
+            <!-- shoulders -->
+            <path d="M34 40 Q24 44 22 56 L30 56 L34 42 Z" fill="#1a2a4a" stroke="#4682ff" stroke-width="1.5"/>
+            <path d="M66 40 Q76 44 78 56 L70 56 L66 42 Z" fill="#1a2a4a" stroke="#4682ff" stroke-width="1.5"/>
+            <!-- arms -->
+            <path d="M30 56 L22 56 L20 84 L30 84 Z" fill="#0d1520" stroke="#4682ff" stroke-width="1.5"/>
+            <path d="M70 56 L78 56 L80 84 L70 84 Z" fill="#0d1520" stroke="#4682ff" stroke-width="1.5"/>
+            <!-- sniper rifle -->
+            <rect x="78" y="60" width="18" height="4" rx="1" fill="#4682ff" opacity="0.8"/>
+            <rect x="90" y="58" width="2" height="8" rx="1" fill="#4682ff"/>
+            <rect x="79" y="64" width="6" height="3" rx="1" fill="rgba(70,130,255,0.5)"/>
+            <!-- legs -->
+            <path d="M30 88 L40 88 L38 128 L28 128 Z" fill="#0d1520" stroke="#4682ff" stroke-width="1.5"/>
+            <path d="M60 88 L70 88 L72 128 L62 128 Z" fill="#0d1520" stroke="#4682ff" stroke-width="1.5"/>
+            <rect x="24" y="124" width="18" height="8" rx="3" fill="#1a2a4a" stroke="#4682ff" stroke-width="1"/>
+            <rect x="58" y="124" width="18" height="8" rx="3" fill="#1a2a4a" stroke="#4682ff" stroke-width="1"/>
+            <ellipse cx="50" cy="20" rx="3" ry="1.5" fill="#4682ff" opacity="0.7"/>
+          </svg>
+        </div>
+        <div class="char-name">LOUIS</div>
+        <div class="char-desc">Expert infiltration<br/>Vitesse supérieure<br/>Spécialiste silencieux</div>
+      </div>
+
+      <!-- HASNA — female commander silhouette -->
+      <div class="char-card female" data-name="Hasna" data-gender="female" onclick="selectChar(this)">
+        <div class="char-avatar">
+          <svg viewBox="0 0 100 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="22" r="20" fill="rgba(255,100,180,0.06)" stroke="#ff64b4" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <!-- head -->
+            <ellipse cx="50" cy="21" rx="12" ry="13" fill="#2a1020" stroke="#ff64b4" stroke-width="2"/>
+            <!-- ponytail -->
+            <path d="M38 18 Q30 10 32 28 Q34 35 40 32" fill="#1a0810" stroke="#ff64b4" stroke-width="1.5"/>
+            <!-- visor / face shield -->
+            <path d="M39 17 Q50 24 61 17" stroke="#ff64b4" stroke-width="1.5" fill="rgba(255,100,180,0.2)"/>
+            <ellipse cx="50" cy="19" rx="6" ry="3.5" fill="rgba(255,100,180,0.25)" stroke="#ff64b4" stroke-width="0.8"/>
+            <!-- neck -->
+            <rect x="46" y="33" width="8" height="5" fill="#2a1020" stroke="#ff64b4" stroke-width="1"/>
+            <!-- torso — tactical vest, feminine cut -->
+            <path d="M34 38 L66 38 L68 85 L32 85 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="2"/>
+            <!-- vest detail -->
+            <path d="M40 40 L60 40 L62 68 L38 68 Z" fill="rgba(255,100,180,0.12)" stroke="#ff64b4" stroke-width="0.8"/>
+            <line x1="50" y1="40" x2="50" y2="68" stroke="#ff64b4" stroke-width="0.8" opacity="0.5"/>
+            <line x1="40" y1="53" x2="60" y2="53" stroke="#ff64b4" stroke-width="0.8" opacity="0.5"/>
+            <!-- holographic badge -->
+            <rect x="43" y="58" width="14" height="8" rx="2" fill="rgba(255,100,180,0.3)" stroke="#ff64b4" stroke-width="0.8"/>
+            <line x1="46" y1="62" x2="54" y2="62" stroke="#ff64b4" stroke-width="1"/>
+            <!-- shoulders -->
+            <path d="M34 38 Q24 41 22 54 L30 54 L34 40 Z" fill="#2a1020" stroke="#ff64b4" stroke-width="1.5"/>
+            <path d="M66 38 Q76 41 78 54 L70 54 L66 40 Z" fill="#2a1020" stroke="#ff64b4" stroke-width="1.5"/>
+            <!-- arms -->
+            <path d="M30 54 L22 54 L20 82 L30 82 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <!-- pistol in left hand -->
+            <rect x="10" y="72" width="14" height="5" rx="1.5" fill="#ff64b4" opacity="0.75"/>
+            <rect x="13" y="77" width="5" height="4" rx="1" fill="rgba(255,100,180,0.5)"/>
+            <path d="M70 54 L78 54 L80 82 L70 82 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <!-- legs — narrower hip -->
+            <path d="M32 85 L44 85 L42 128 L30 128 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <path d="M56 85 L68 85 L70 128 L58 128 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <rect x="26" y="124" width="20" height="8" rx="3" fill="#2a1020" stroke="#ff64b4" stroke-width="1"/>
+            <rect x="54" y="124" width="20" height="8" rx="3" fill="#2a1020" stroke="#ff64b4" stroke-width="1"/>
+            <ellipse cx="50" cy="18" rx="3" ry="1.5" fill="#ff64b4" opacity="0.6"/>
+          </svg>
+        </div>
+        <div class="char-name">HASNA</div>
+        <div class="char-desc">Commandante terrain<br/>Réflexes foudroyants<br/>Spécialiste assault</div>
+      </div>
+
+      <!-- EMILIE — female engineer silhouette -->
+      <div class="char-card female" data-name="Emilie" data-gender="female" onclick="selectChar(this)">
+        <div class="char-avatar">
+          <svg viewBox="0 0 100 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="22" r="20" fill="rgba(255,100,180,0.06)" stroke="#ff64b4" stroke-width="1" stroke-dasharray="3 4"/>
+            <!-- head -->
+            <ellipse cx="50" cy="21" rx="12" ry="13" fill="#2a1020" stroke="#ff64b4" stroke-width="2"/>
+            <!-- tech headset -->
+            <path d="M38 18 Q38 8 50 8 Q62 8 62 18" stroke="#ff64b4" stroke-width="2" fill="none"/>
+            <circle cx="38" cy="20" r="3" fill="#2a1020" stroke="#ff64b4" stroke-width="1.5"/>
+            <circle cx="62" cy="20" r="3" fill="#2a1020" stroke="#ff64b4" stroke-width="1.5"/>
+            <!-- antenna -->
+            <line x1="62" y1="17" x2="68" y2="8" stroke="#ff64b4" stroke-width="1.5"/>
+            <circle cx="68" cy="7" r="2" fill="#ff64b4" opacity="0.8"/>
+            <!-- face visor -->
+            <ellipse cx="50" cy="20" rx="7" ry="4" fill="rgba(255,100,180,0.2)" stroke="#ff64b4" stroke-width="0.8"/>
+            <!-- neck -->
+            <rect x="46" y="33" width="8" height="5" fill="#2a1020" stroke="#ff64b4" stroke-width="1"/>
+            <!-- torso — engineer exosuit -->
+            <path d="M32 38 L68 38 L70 88 L30 88 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="2"/>
+            <!-- circuit patterns -->
+            <path d="M38 48 L42 48 L42 60 L58 60 L58 48 L62 48" stroke="#ff64b4" stroke-width="0.7" opacity="0.6" fill="none"/>
+            <circle cx="42" cy="48" r="1.5" fill="#ff64b4" opacity="0.8"/>
+            <circle cx="58" cy="60" r="1.5" fill="#ff64b4" opacity="0.8"/>
+            <circle cx="50" cy="54" r="3" fill="rgba(255,100,180,0.3)" stroke="#ff64b4" stroke-width="1"/>
+            <!-- energy core -->
+            <circle cx="50" cy="70" r="6" fill="rgba(255,100,180,0.15)" stroke="#ff64b4" stroke-width="1.5"/>
+            <circle cx="50" cy="70" r="3" fill="#ff64b4" opacity="0.5"/>
+            <!-- shoulder pads — engineer style -->
+            <path d="M32 38 Q20 42 18 58 L28 56 L32 40 Z" fill="#2a1020" stroke="#ff64b4" stroke-width="1.5"/>
+            <path d="M68 38 Q80 42 82 58 L72 56 L68 40 Z" fill="#2a1020" stroke="#ff64b4" stroke-width="1.5"/>
+            <!-- arms with tech bracers -->
+            <path d="M28 56 L20 56 L18 84 L28 84 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <rect x="16" y="68" width="14" height="5" rx="2" fill="rgba(255,100,180,0.35)" stroke="#ff64b4" stroke-width="0.8"/>
+            <path d="M72 56 L80 56 L82 84 L72 84 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <rect x="70" y="68" width="14" height="5" rx="2" fill="rgba(255,100,180,0.35)" stroke="#ff64b4" stroke-width="0.8"/>
+            <!-- legs -->
+            <path d="M30 88 L42 88 L40 128 L28 128 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <path d="M58 88 L70 88 L72 128 L60 128 Z" fill="#1a0818" stroke="#ff64b4" stroke-width="1.5"/>
+            <rect x="24" y="124" width="20" height="8" rx="3" fill="#2a1020" stroke="#ff64b4" stroke-width="1"/>
+            <rect x="56" y="124" width="20" height="8" rx="3" fill="#2a1020" stroke="#ff64b4" stroke-width="1"/>
+            <ellipse cx="50" cy="19" rx="3" ry="1.5" fill="#ff64b4" opacity="0.7"/>
+          </svg>
+        </div>
+        <div class="char-name">EMILIE</div>
+        <div class="char-desc">Ingénieure de combat<br/>Endurance maximale<br/>Spécialiste technique</div>
+      </div>
+
+    </div>
+
+    <div style="color:#444; font-size:9px; margin-bottom:18px; letter-spacing:1px;">
+      Bleu = Anonyme masculin &nbsp;·&nbsp; Rose = Anonyme féminin
+    </div>
+
+    <button class="btn-next" id="btn-to-shop" disabled onclick="goToShop()">
+      CONTINUER VERS L'ARMURERIE →
+    </button>
+    <div style="color:#555;font-size:9px;margin-top:10px;">Sélectionnez un personnage pour continuer</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 2 — WEAPON SHOP (transactionsAchats)
+═══════════════════════════════════════════════════════ -->
+<div id="screen-shop" class="modal-overlay hidden">
+  <div class="box">
+    <h2>ARMURERIE</h2>
+    <div class="subtitle">COLLECTION MONGODB : <strong style="color:#6644ff">transactionsAchats</strong> · Achetez votre arme avant de jouer</div>
+    <div class="wallet">Monnaie virtuelle disponible : <span id="wallet-amount">3000</span> crédits</div>
+
+    <div class="shop-grid" id="shop-grid">
+      <!-- items injected by JS -->
+    </div>
+
+    <div id="shop-log" class="shop-log"></div>
+
+    <div class="shop-actions" style="margin-top:16px;">
+      <button class="btn-buy" id="btn-buy" disabled onclick="buyWeapon()">ACHETER LA SÉLECTION</button>
+      <button class="btn-play" id="btn-play" onclick="goToMap()">CHOISIR LA CARTE →</button>
+    </div>
+    <div style="color:#555; font-size:9px; margin-top:12px; letter-spacing:1px;">
+      Chaque achat est enregistré dans <span style="color:#6644ff">gameDB.transactionsAchats</span> et <span style="color:#6644ff">gameDB.inventaires</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 3 — MAP SELECTION (cartesJeu)
+═══════════════════════════════════════════════════════ -->
+<div id="screen-map" class="modal-overlay hidden">
+  <div class="box">
+    <h2>CHOIX DE LA CARTE</h2>
+    <div class="subtitle">COLLECTION MONGODB : <strong style="color:#ff8800">cartesJeu</strong> · La carte choisie est enregistrée dans votre partie</div>
+
+    <div class="map-grid" id="map-grid">
+      <!-- injected by JS -->
+    </div>
+
+    <button class="btn-launch" id="btn-launch" disabled onclick="launchGame()">
+      LANCER LA PARTIE
+    </button>
+    <div style="color:#555; font-size:9px; margin-top:10px; letter-spacing:1px;">
+      Votre choix est sauvegardé dans <span style="color:#ff8800">gameDB.parties.carte_id</span> → référence vers <span style="color:#ff8800">gameDB.cartesJeu</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     GAME CONTAINER
+═══════════════════════════════════════════════════════ -->
+<div id="container">
+  <div id="instructions">
+    <h1>Click to play</h1>
+    (W, A, S, D = Move, Mouse = Look, LMB = Shoot,<br/>R = Reload, F = Flashlight)
+  </div>
+  <div id="message"></div>
+  <div id="minor-messages"></div>
+  <div id="hud">
+    <img src="assets/icons/health.png" alt="Health" />
+    <span id="health">n/a</span><br/>
+    <img src="assets/icons/bullet.png" alt="Bullets" />
+    <span id="bullets">n/a</span><br/>
+    <img src="assets/icons/clip.png" alt="Clips" />
+    <span id="clips">n/a</span><br/>
+  </div>
+  <div id="deathscreen">
+    <div>Oh noes, you died!</div>
+  </div>
+  <div id="renderer-info"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     NOSQL LIVE PANEL
+═══════════════════════════════════════════════════════ -->
+<div id="nosql-panel">
+  <div id="nosql-panel-header" onclick="togglePanel()">
+    <div class="dot"></div>
+    <span class="panel-title">MongoDB LIVE</span>
+    <span id="char-badge-header" class="char-badge"></span>
+    <span id="panel-toggle">[−]</span>
+  </div>
+  <div id="nosql-panel-body">
+    <div id="nosql-stats">
+      <div class="ns-stat"><span class="ns-val" id="ns-total-events">0</span><span class="ns-lbl">Évènements</span></div>
+      <div class="ns-stat"><span class="ns-val" id="ns-total-joueurs">0</span><span class="ns-lbl">Joueurs</span></div>
+      <div class="ns-stat"><span class="ns-val" id="ns-total-parties">0</span><span class="ns-lbl">Parties</span></div>
+    </div>
+    <div id="nosql-feed-title">⚡ Flux MongoDB — evenementsTelemetrie</div>
+    <div id="nosql-feed"></div>
+    <div id="nosql-session">
+      Score: <span id="ns-score">0</span>
+      &nbsp;|&nbsp; Kills: <span id="ns-kills">0</span>
+      &nbsp;|&nbsp; Items: <span id="ns-items">0</span>
+      &nbsp;|&nbsp; Tirs: <span id="ns-shots">0</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════════════ -->
+<script>
+// Runs BEFORE all game scripts — sets the level hash from sessionStorage
+// so that dungeon.js picks the correct level on init.
+(function() {
+  var raw = sessionStorage.getItem('crous_launch');
+  if (!raw) return;
+  try {
+    var state = JSON.parse(raw);
+    if (state.map && state.map.fichier) {
+      window.location.hash = '#level=' + state.map.fichier;
+    }
+  } catch(e) {}
+})();
+</script>
+<script src="libs/jquery-1.8.1.min.js"></script>
+<script src="libs/dat.gui.min.js"></script>
+<script src="libs/three.js"></script>
+<script src="libs/postprocessing/ShaderExtras.js"></script>
+<script src="libs/postprocessing/Passes.js"></script>
+<script src="libs/postprocessing/EffectComposer.js"></script>
+<script src="libs/fireworks-bundle.min.js"></script>
+<script src="libs/pathfinding-browser.min.js"></script>
+<script src="libs/Detector.js"></script>
+<script src="libs/stats.min.js"></script>
+<script src="libs/physi.js"></script>
+<script src="js/mongodb-bridge.js"></script>
+<script src="js/config.js"></script>
+<script src="js/cache.js"></script>
+<script src="js/plane.js"></script>
+<script src="js/block.js"></script>
+<script src="js/lights.js"></script>
+<script src="js/animation.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/controls.js"></script>
+<script src="assets/assets.js"></script>
+<script src="js/map.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/dungeon.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// SHOP CATALOGUE  (mirrors gameDB.catalogueObjets)
+// ═══════════════════════════════════════════════════════════
+var SVG_FORK_STANDARD = '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="22" y="4" width="4" height="28" rx="2" fill="#888" stroke="#aaa" stroke-width="1"/><rect x="14" y="4" width="3" height="16" rx="1.5" fill="#888" stroke="#aaa" stroke-width="1"/><rect x="31" y="4" width="3" height="16" rx="1.5" fill="#888" stroke="#aaa" stroke-width="1"/><path d="M14 20 Q24 26 34 20" stroke="#aaa" stroke-width="1.5" fill="none"/><rect x="20" y="32" width="8" height="10" rx="2" fill="#666" stroke="#888" stroke-width="1"/><line x1="24" y1="4" x2="24" y2="44" stroke="#bbb" stroke-width="0.5" opacity="0.4"/></svg>';
+
+var SVG_HEATED_FORKS = '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8800"/><stop offset="100%" stop-color="#ff4400"/></linearGradient></defs><rect x="22" y="4" width="4" height="28" rx="2" fill="url(#hg)" stroke="#ffaa44" stroke-width="1"/><rect x="13" y="4" width="3" height="16" rx="1.5" fill="url(#hg)" stroke="#ffaa44" stroke-width="1"/><rect x="32" y="4" width="3" height="16" rx="1.5" fill="url(#hg)" stroke="#ffaa44" stroke-width="1"/><path d="M13 20 Q24 27 35 20" stroke="#ffaa44" stroke-width="1.5" fill="none"/><rect x="20" y="32" width="8" height="10" rx="2" fill="#331500" stroke="#ff6600" stroke-width="1"/><ellipse cx="17" cy="8" rx="3" ry="5" fill="rgba(255,100,0,0.3)"/><ellipse cx="31" cy="8" rx="3" ry="5" fill="rgba(255,100,0,0.3)"/><ellipse cx="24" cy="6" rx="2" ry="4" fill="rgba(255,140,0,0.4)"/></svg>';
+
+var SVG_PLASMA_FORKS = '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00eeff"/><stop offset="100%" stop-color="#6644ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="1.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="22" y="4" width="4" height="26" rx="2" fill="url(#pg)" stroke="#00eeff" stroke-width="1" filter="url(#glow)"/><rect x="12" y="4" width="3.5" height="15" rx="1.5" fill="url(#pg)" stroke="#00eeff" stroke-width="1"/><rect x="32.5" y="4" width="3.5" height="15" rx="1.5" fill="url(#pg)" stroke="#00eeff" stroke-width="1"/><path d="M12 19 Q24 27 36 19" stroke="#00eeff" stroke-width="2" fill="none" filter="url(#glow)"/><rect x="19" y="30" width="10" height="12" rx="3" fill="#110033" stroke="#6644ff" stroke-width="1.5"/><line x1="24" y1="30" x2="24" y2="42" stroke="#00eeff" stroke-width="1" opacity="0.6"/><circle cx="24" cy="36" r="3" fill="rgba(0,238,255,0.3)" stroke="#00eeff" stroke-width="1"/><ellipse cx="24" cy="5" rx="6" ry="4" fill="rgba(0,238,255,0.15)"/></svg>';
+
+var SHOP_ITEMS = [
+  {
+    id: 'fork-standard',
+    nom: 'Fork Standard',
+    svgIcon: SVG_FORK_STANDARD,
+    rarete: 'Commun',
+    prix: 0,
+    ammoType: 'plain',
+    clips: 5,
+    description: 'Arme de base.\nDégâts: 20 · Vitesse: Normale',
+    stats: { degats: 20, vitesse: 10, precision: 70 },
+    isFree: true
+  },
+  {
+    id: 'heated-forks',
+    nom: 'Heated Forks',
+    svgIcon: SVG_HEATED_FORKS,
+    rarete: 'Rare',
+    prix: 900,
+    ammoType: 'heated',
+    clips: 5,
+    description: 'Munitions incandescentes.\nDégâts: 45 · Vitesse: Rapide',
+    stats: { degats: 45, vitesse: 15, precision: 80 },
+    isFree: false
+  },
+  {
+    id: 'plasma-forks',
+    nom: 'Plasma Forks',
+    svgIcon: SVG_PLASMA_FORKS,
+    rarete: 'Légendaire',
+    prix: 1200,
+    ammoType: 'plasma',
+    clips: 5,
+    description: 'Arme plasma légendaire.\nDégâts: 80 · Vitesse: Maximale',
+    stats: { degats: 80, vitesse: 25, precision: 95 },
+    isFree: false
+  }
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+var _selectedChar   = null;
+var _selectedGender = null;
+var _wallet         = 3000;
+var _ownedItems     = ['fork-standard']; // free weapon always owned
+var _selectedShopItem = null;
+var _equippedWeapon = 'fork-standard';
+var _sessionStarted = false;
+
+// ═══════════════════════════════════════════════════════════
+// SCREEN 1 — CHARACTER SELECTION
+// ═══════════════════════════════════════════════════════════
+function selectChar(card) {
+  document.querySelectorAll('.char-card').forEach(function(c) { c.classList.remove('selected'); });
+  card.classList.add('selected');
+  _selectedChar   = card.dataset.name;
+  _selectedGender = card.dataset.gender;
+  document.getElementById('btn-to-shop').disabled = false;
+}
+
+function goToShop() {
+  if (!_selectedChar) return;
+  document.getElementById('screen-character').classList.add('hidden');
+  document.getElementById('screen-shop').classList.remove('hidden');
+  renderShop();
+}
+
+function goToMap() {
+  document.getElementById('screen-shop').classList.add('hidden');
+  document.getElementById('screen-map').classList.remove('hidden');
+  renderMapScreen();
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAP DATA  (mirrors gameDB.cartesJeu)
+// ═══════════════════════════════════════════════════════════
+var MAPS = [
+  {
+    fichier: '01-intro',
+    nom: 'La Cafétéria',
+    env: 'Crous — Salle à manger',
+    desc: 'La cafétéria du Crous. Tables métalliques renversées, odeur de sauce bolognaise rance. Un robot de nettoyage a disjoncté.',
+    difficulte: 'Facile',
+    diffClass: 'diff-easy',
+    monstres: '1 Robot + 1 Kafar',
+    duree: '~5 min',
+    svgMinimap: '<svg viewBox="0 0 120 60" fill="none"><rect x="0" y="0" width="120" height="60" fill="#0a0a0a"/><rect x="10" y="10" width="20" height="15" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><rect x="10" y="30" width="15" height="15" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><rect x="35" y="10" width="40" height="35" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><rect x="85" y="20" width="25" height="20" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><circle cx="20" cy="22" r="3" fill="#ff4444" opacity="0.8"/><circle cx="60" cy="25" r="3" fill="#ff0000" opacity="0.9"/><circle cx="20" cy="37" r="2" fill="#00ff88" opacity="0.8"/></svg>'
+  },
+  {
+    fichier: '02-corridor',
+    nom: 'Le Couloir des Résidences',
+    env: 'Crous — Couloir B2',
+    desc: 'Le couloir interminable de la résidence B2. Murs en parpaing, lumières clignotantes, boîtes aux lettres fracassées. Le gardien s\'est transformé.',
+    difficulte: 'Normal',
+    diffClass: 'diff-normal',
+    monstres: '1 Robot + 1 Kafar',
+    duree: '~10 min',
+    svgMinimap: '<svg viewBox="0 0 120 60" fill="none"><rect x="0" y="0" width="120" height="60" fill="#0a0a0a"/><rect x="5" y="25" width="80" height="10" fill="none" stroke="#ff8800" stroke-width="1.5"/><rect x="60" y="10" width="10" height="40" fill="none" stroke="#ff8800" stroke-width="1.5"/><rect x="85" y="20" width="30" height="20" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><circle cx="20" cy="30" r="2.5" fill="#ff4444" opacity="0.8"/><circle cx="90" cy="30" r="3" fill="#ff0000" opacity="0.9"/></svg>'
+  },
+  {
+    fichier: '03-fuel-depot',
+    nom: 'Le Dépôt des Poubelles',
+    env: 'Crous — Sous-sol technique',
+    desc: 'Le sous-sol où ils stockent les poubelles et les vieilles machines. Ça sent le carburant et le désespoir. Plusieurs robots ont été contaminés.',
+    difficulte: 'Difficile',
+    diffClass: 'diff-hard',
+    monstres: '10 Robots + 1 Kafar',
+    duree: '~18 min',
+    svgMinimap: '<svg viewBox="0 0 120 60" fill="none"><rect x="0" y="0" width="120" height="60" fill="#0a0a0a"/><rect x="5" y="5" width="60" height="50" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><rect x="70" y="15" width="20" height="30" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><rect x="95" y="10" width="20" height="40" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><circle cx="20" cy="20" r="2" fill="#ff4444" opacity="0.7"/><circle cx="40" cy="35" r="2" fill="#ff4444" opacity="0.7"/><circle cx="55" cy="15" r="2" fill="#ff4444" opacity="0.7"/><circle cx="80" cy="28" r="3" fill="#ff0000" opacity="0.9"/></svg>'
+  },
+  {
+    fichier: '04-engine-room',
+    nom: 'La Salle des Machines',
+    env: 'Crous — Local technique -2',
+    desc: 'Le cœur battant du Crous. Chaudières, câbles, tableaux électriques. L\'IA de gestion du chauffage a pris le contrôle des robots.',
+    difficulte: 'Expert',
+    diffClass: 'diff-expert',
+    monstres: '13 Robots + 2 Kafars',
+    duree: '~25 min',
+    svgMinimap: '<svg viewBox="0 0 120 60" fill="none"><rect x="0" y="0" width="120" height="60" fill="#0a0a0a"/><rect x="5" y="5" width="50" height="50" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><rect x="60" y="5" width="55" height="25" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><rect x="60" y="35" width="55" height="20" fill="none" stroke="#ff8800" stroke-width="1.5" rx="1"/><circle cx="20" cy="20" r="2" fill="#ff4444" opacity="0.7"/><circle cx="40" cy="30" r="2" fill="#ff4444" opacity="0.7"/><circle cx="75" cy="18" r="2" fill="#ff4444" opacity="0.7"/><circle cx="95" cy="45" r="3" fill="#dd44ff" opacity="0.9"/><circle cx="70" cy="45" r="3" fill="#dd44ff" opacity="0.9"/></svg>'
+  },
+  {
+    fichier: '05-nosql-arena',
+    nom: "L'Arène NoSQL",
+    env: 'Crous — Zone de démonstration',
+    desc: 'Une arène de démonstration spécialement construite pour montrer la puissance de MongoDB. Chaque kill, chaque tir, chaque mouvement est persisté en temps réel.',
+    difficulte: 'Normal',
+    diffClass: 'diff-normal',
+    monstres: '6 Robots + 2 Kafars',
+    duree: '~15 min',
+    svgMinimap: '<svg viewBox="0 0 120 60" fill="none"><rect x="0" y="0" width="120" height="60" fill="#0a0a0a"/><rect x="10" y="5" width="100" height="50" fill="none" stroke="#ff8800" stroke-width="1.5" rx="2"/><rect x="25" y="15" width="70" height="30" fill="none" stroke="#ff8800" stroke-width="1" rx="1" opacity="0.5"/><rect x="40" y="22" width="40" height="16" fill="none" stroke="#ff8800" stroke-width="0.8" rx="1" opacity="0.4"/><circle cx="30" cy="20" r="2" fill="#ff4444" opacity="0.7"/><circle cx="90" cy="20" r="2" fill="#ff4444" opacity="0.7"/><circle cx="30" cy="42" r="2" fill="#ff4444" opacity="0.7"/><circle cx="90" cy="42" r="2" fill="#ff4444" opacity="0.7"/><circle cx="50" cy="30" r="3" fill="#ff0000" opacity="0.9"/><circle cx="70" cy="30" r="3" fill="#dd44ff" opacity="0.9"/><circle cx="60" cy="30" r="4" fill="rgba(0,238,255,0.2)" stroke="#00eeff" stroke-width="1"/></svg>'
+  }
+];
+
+var _selectedMap = null;
+
+function renderMapScreen() {
+  var grid = document.getElementById('map-grid');
+  grid.innerHTML = '';
+  MAPS.forEach(function(map, idx) {
+    var selected = _selectedMap && _selectedMap.fichier === map.fichier;
+    var cls = 'map-card' + (selected ? ' selected' : '');
+    grid.innerHTML +=
+      '<div class="' + cls + '" onclick="selectMap(' + idx + ')">' +
+        '<div class="map-minimap">' + map.svgMinimap + '</div>' +
+        '<div class="map-name">' + map.nom + '</div>' +
+        '<div class="map-env">' + map.env + '</div>' +
+        '<div class="map-desc">' + map.desc + '</div>' +
+        '<div class="map-tags">' +
+          '<span class="map-tag ' + map.diffClass + '">' + map.difficulte + '</span>' +
+          '<span class="map-tag">' + map.monstres + '</span>' +
+          '<span class="map-tag">' + map.duree + '</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function selectMap(idx) {
+  _selectedMap = MAPS[idx];
+  document.getElementById('btn-launch').disabled = false;
+  renderMapScreen();
+}
+
+function launchGame() {
+  if (!_selectedMap) return;
+  // Save all selection state to sessionStorage, then force a full page reload.
+  // The pre-script at the top of <body> will set window.location.hash BEFORE
+  // main.js/dungeon.js load, so the correct level is picked automatically.
+  sessionStorage.setItem('crous_launch', JSON.stringify({
+    char:       _selectedChar,
+    gender:     _selectedGender,
+    wallet:     _wallet,
+    weapon:     _equippedWeapon,
+    ownedItems: _ownedItems,
+    map:        _selectedMap
+  }));
+  window.location.reload(true);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SCREEN 2 — SHOP
+// ═══════════════════════════════════════════════════════════
+function renderShop() {
+  var grid = document.getElementById('shop-grid');
+  grid.innerHTML = '';
+  SHOP_ITEMS.forEach(function(item) {
+    var owned    = _ownedItems.indexOf(item.id) >= 0;
+    var selected = _selectedShopItem === item.id;
+    var cantAfford = !owned && item.prix > _wallet;
+
+    var cls = 'shop-item';
+    if (owned)      cls += ' owned';
+    else if (selected) cls += ' selected';
+    else if (cantAfford) cls += ' cant-afford';
+
+    var badge = owned
+      ? '<span class="badge-owned">POSSÉDÉ</span>'
+      : (selected ? '<span class="badge-selected">SÉLECTIONNÉ</span>' : '');
+
+    var priceHtml = item.isFree
+      ? '<div class="item-price free">GRATUIT</div>'
+      : '<div class="item-price">' + item.prix + ' crédits</div>';
+
+    grid.innerHTML += '<div class="' + cls + '" onclick="selectShopItem(\'' + item.id + '\')">'
+      + badge
+      + '<div class="item-icon">' + item.svgIcon + '</div>'
+      + '<span class="rarete ' + item.rarete + '">' + item.rarete.toUpperCase() + '</span>'
+      + '<div class="item-name">' + item.nom + '</div>'
+      + '<div class="item-stats">' + item.description.replace('\n','<br/>') + '</div>'
+      + priceHtml
+      + '</div>';
+  });
+
+  document.getElementById('wallet-amount').textContent = _wallet;
+}
+
+function selectShopItem(id) {
+  var item = SHOP_ITEMS.find(function(i) { return i.id === id; });
+  if (!item) return;
+  if (_ownedItems.indexOf(id) >= 0) {
+    // Already owned — just equip it
+    _equippedWeapon = id;
+    setShopLog('✓ ' + item.nom + ' équipé comme arme principale.', 'ok');
+    renderShop();
+    return;
+  }
+  _selectedShopItem = id;
+  var cantAfford = item.prix > _wallet;
+  document.getElementById('btn-buy').disabled = cantAfford;
+  if (cantAfford) setShopLog('✗ Crédits insuffisants (' + item.prix + ' requis, ' + _wallet + ' disponibles)', 'err');
+  else setShopLog('', '');
+  renderShop();
+}
+
+function setShopLog(msg, cls) {
+  var el = document.getElementById('shop-log');
+  el.textContent = msg;
+  el.className = 'shop-log ' + (cls || '');
+}
+
+function buyWeapon() {
+  if (!_selectedShopItem) return;
+  var item = SHOP_ITEMS.find(function(i) { return i.id === _selectedShopItem; });
+  if (!item || _ownedItems.indexOf(item.id) >= 0 || item.prix > _wallet) return;
+
+  // Deduct wallet
+  _wallet -= item.prix;
+  _ownedItems.push(item.id);
+  _equippedWeapon = item.id;
+
+  // Record transaction in MongoDB via backend
+  fetch('/api/transaction', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      pseudo:         _selectedChar,
+      genre:          _selectedGender,
+      objet_id:       item.id,
+      nom_objet:      item.nom,
+      rarete:         item.rarete,
+      prix:           item.prix,
+      moyen_paiement: 'Monnaie virtuelle',
+      stats_objet:    item.stats,
+      ammo_type:      item.ammoType
+    })
+  }).then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (res.ok) setShopLog('✓ ' + item.nom + ' acheté et enregistré dans MongoDB (transactionsAchats + inventaires) !', 'ok');
+    });
+
+  setShopLog('✓ ' + item.nom + ' acheté ! Passez à la sélection de carte.', 'ok');
+  renderShop();
+  document.getElementById('btn-buy').disabled = true;
+  _selectedShopItem = null;
+}
+
+// ═══════════════════════════════════════════════════════════
+// START GAME
+// ═══════════════════════════════════════════════════════════
+function startGame() {
+  var weapon = SHOP_ITEMS.find(function(i) { return i.id === _equippedWeapon; });
+  document.getElementById('screen-shop').classList.add('hidden');
+
+  // Set pseudo in bridge BEFORE init
+  MongoBridge.setCharacter(_selectedChar, _selectedGender);
+
+  // Start MongoDB session
+  var niveauCarte = _selectedMap ? _selectedMap.fichier : '01-intro';
+  MongoBridge.startSession(_selectedChar, _selectedGender, niveauCarte, weapon).then(function() {
+    MongoBridge.logEvent('session_start', {
+      personnage:  _selectedChar,
+      genre:       _selectedGender,
+      arme_equipee: weapon ? weapon.nom : 'Fork Standard',
+      carte_choisie: _selectedMap ? _selectedMap.nom : 'La Cafétéria',
+      solde_initial: _wallet
+    });
+    _sessionStarted = true;
+
+    // Show panel
+    var panel = document.getElementById('nosql-panel');
+    panel.classList.add('visible');
+
+    // Badge
+    var badge = document.getElementById('char-badge-header');
+    badge.textContent = _selectedChar;
+    badge.className = 'char-badge ' + _selectedGender;
+
+    // Update ammo type in game when game is ready
+    var waitForPl = setInterval(function() {
+      if (typeof pl !== 'undefined' && pl && weapon) {
+        pl.ammoType = weapon.ammoType || 'plain';
+        clearInterval(waitForPl);
+      }
+    }, 200);
+
+    pollMongo();
+    setInterval(pollMongo, 2000);
+    setInterval(updateSessionStrip, 500);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// PANEL TOGGLE
+// ═══════════════════════════════════════════════════════════
+function togglePanel() {
+  var panel = document.getElementById('nosql-panel');
+  panel.classList.toggle('collapsed');
+  document.getElementById('panel-toggle').textContent = panel.classList.contains('collapsed') ? '[+]' : '[−]';
+}
+
+// ═══════════════════════════════════════════════════════════
+// EVENT FEED
+// ═══════════════════════════════════════════════════════════
+var EVENT_META = {
+  kill:           { icon: '💀', label: 'ÉLIMINATION' },
+  elimination:    { icon: '💀', label: 'ÉLIMINATION' },
+  shoot:          { icon: '🔫', label: 'TIR' },
+  damage_taken:   { icon: '🩸', label: 'DÉGÂTS REÇUS' },
+  item_pickup:    { icon: '📦', label: 'ITEM RAMASSÉ' },
+  death:          { icon: '☠️',  label: 'MORT' },
+  level_complete: { icon: '🏆', label: 'NIVEAU TERMINÉ' },
+  victoire:       { icon: '🏆', label: 'VICTOIRE' },
+  reload:         { icon: '🔄', label: 'RECHARGEMENT' },
+  session_start:  { icon: '🎮', label: 'SESSION DÉMARRÉE' },
+  achat:          { icon: '🛒', label: 'ACHAT' }
+};
+
+function fmtTime(iso) {
+  var d = new Date(iso);
+  return [d.getHours(), d.getMinutes(), d.getSeconds()]
+    .map(function(n) { return String(n).padStart(2,'0'); }).join(':');
+}
+
+function fmtDetail(ev) {
+  var d = ev.donnees_evenement || {};
+  var who = d.personnage || d.joueur || d.pseudo || ev.pseudo_joueur || '?';
+  switch (ev.type_evenement) {
+    case 'kill':
+    case 'elimination':  return who + ' → ' + (d.cible || 'ennemi') + (d.degats ? ' (' + d.degats + ' dmg)' : '');
+    case 'shoot':        return who + ' tire · ' + (d.ammo_type || 'plain') + ' · ' + (d.bullets_left || '?') + ' restants';
+    case 'damage_taken': return who + ' −' + (d.degats || '?') + 'HP → HP:' + (d.hp_apres || '?');
+    case 'item_pickup':  return who + ' ramasse ' + (d.objet || d.item || 'item');
+    case 'death':        return who + ' mort · score ' + (d.score_final || 0) + ' · ' + (d.kills || 0) + ' kills';
+    case 'level_complete':
+    case 'victoire':     return who + ' → score ' + (d.score || d.score_final || 0);
+    case 'reload':       return who + ' recharge';
+    case 'session_start':return who + ' (' + (d.genre === 'female' ? 'F' : 'M') + ') rejoint · arme: ' + (d.arme_equipee || 'Standard');
+    case 'achat':        return who + ' achète ' + (d.nom_objet || d.objet || '?') + ' · ' + (d.prix || 0) + ' cr.';
+    default:             return JSON.stringify(d).slice(0, 55);
+  }
+}
+
+var _seenIds = new Set();
+function renderEvent(ev) {
+  var id = String(ev._id || (ev.type_evenement + ev.horodatage));
+  if (_seenIds.has(id)) return;
+  _seenIds.add(id);
+
+  var meta = EVENT_META[ev.type_evenement] || { icon: '•', label: ev.type_evenement };
+  var row = document.createElement('div');
+  row.className = 'ns-event';
+  row.innerHTML =
+    '<span class="ns-icon">' + meta.icon + '</span>' +
+    '<span class="ns-info">' +
+      '<span class="ns-type ' + ev.type_evenement + '">' + meta.label + '</span>' +
+      '<span class="ns-detail">' + fmtDetail(ev) + '</span>' +
+    '</span>' +
+    '<span class="ns-time">' + fmtTime(ev.horodatage) + '</span>';
+
+  var feed = document.getElementById('nosql-feed');
+  feed.insertBefore(row, feed.firstChild);
+  while (feed.children.length > 35) feed.removeChild(feed.lastChild);
+}
+
+// ═══════════════════════════════════════════════════════════
+// POLLING
+// ═══════════════════════════════════════════════════════════
+function pollMongo() {
+  fetch('/api/stats').then(function(r){return r.json();}).then(function(s){
+    document.getElementById('ns-total-events').textContent  = s.totalEvents  || 0;
+    document.getElementById('ns-total-joueurs').textContent = s.totalJoueurs || 0;
+    document.getElementById('ns-total-parties').textContent = s.totalParties || 0;
+  }).catch(function(){});
+
+  fetch('/api/events/live?limit=20').then(function(r){return r.json();}).then(function(evs){
+    evs.slice().reverse().forEach(renderEvent);
+  }).catch(function(){});
+}
+
+function updateSessionStrip() {
+  var s = MongoBridge.getSessionStats();
+  document.getElementById('ns-score').textContent = s.score;
+  document.getElementById('ns-kills').textContent = s.kills;
+  document.getElementById('ns-items').textContent = s.items;
+  document.getElementById('ns-shots').textContent = s.shots;
+}
+
+// ═══════════════════════════════════════════════════════════
+// GAME HOOKS — patch global functions once game loads
+// ═══════════════════════════════════════════════════════════
+var _deathReported   = false;
+var _victoryReported = false;
+var _patchDone = { shoot: false, reload: false, reset: false, pl: false };
+
+function patchGameFunctions() {
+  if (!_sessionStarted) return;
+
+  if (!_patchDone.shoot && typeof shoot === 'function') {
+    var _oShoot = shoot;
+    shoot = function(obj, type, faction, off, flip) {
+      _oShoot.apply(this, arguments);
+      if (pl) MongoBridge.onShoot(pl.position, pl.ammoType || type, pl.bullets);
+    };
+    _patchDone.shoot = true;
+  }
+
+  if (!_patchDone.reload && typeof reload === 'function') {
+    var _oReload = reload;
+    reload = function() { _oReload.apply(this, arguments); MongoBridge.onReload(); };
+    _patchDone.reload = true;
+  }
+
+  if (!_patchDone.reset && typeof resetLevel === 'function') {
+    var _oReset = resetLevel;
+    resetLevel = function(levelName) {
+      if (levelName && levelName !== '[credits]') {
+        MongoBridge.onLevelComplete(levelName);
+        // Re-save state so the next level load restores the character
+        var weapon = SHOP_ITEMS.find(function(i) { return i.id === _equippedWeapon; });
+        var nextMap = MAPS.find(function(m) { return m.fichier === levelName; }) || _selectedMap;
+        sessionStorage.setItem('crous_launch', JSON.stringify({
+          char:       _selectedChar,
+          gender:     _selectedGender,
+          wallet:     _wallet,
+          weapon:     _equippedWeapon,
+          ownedItems: _ownedItems,
+          map:        nextMap
+        }));
+      }
+      _oReset.apply(this, arguments);
+    };
+    _patchDone.reset = true;
+  }
+
+  if (!_patchDone.pl && typeof pl !== 'undefined' && pl) {
+    pl.addEventListener('collision', function(other) {
+      if (!_sessionStarted) return;
+      if (other.items) MongoBridge.onItemPickup(other.itemName, other.items);
+      if (other.damage && other.position && other.position.y > 0.3 && pl.faction !== other.faction)
+        MongoBridge.onDamageTaken(other.damage, pl.hp - other.damage, 'projectile');
+    });
+    _patchDone.pl = true;
+  }
+
+  // Monster death detection — scan monsters array
+  if (typeof dungeon !== 'undefined' && dungeon && dungeon.monsters && dungeon.monsters.length > 0) {
+    dungeon.monsters.forEach(function(m) {
+      if (m.dead && !m._killLogged) {
+        m._killLogged = true;
+        MongoBridge.onKill(m.monsterName || 'Robot', m.position);
+      }
+    });
+
+    // Win condition: all monsters dead, player still alive, not yet reported
+    if (!_victoryReported && !_deathReported &&
+        typeof pl !== 'undefined' && pl && !pl.dead &&
+        dungeon.monsters.every(function(m) { return m.dead; })) {
+      _victoryReported = true;
+      MongoBridge.onVictoire();
+    }
+  }
+
+  // Player death → défaite in MongoDB
+  if (!_deathReported && typeof pl !== 'undefined' && pl && pl.dead) {
+    _deathReported = true;
+    MongoBridge.onDeath();
+  }
+  if (typeof pl !== 'undefined' && pl && !pl.dead) _deathReported = false;
+}
+
+setInterval(patchGameFunctions, 150);
+
+// ═══════════════════════════════════════════════════════════
+// RESTORE STATE AFTER LEVEL REDIRECT
+// Runs after DOM + scripts are ready. If sessionStorage has
+// a saved launch state, skip all screens and start the game.
+// ═══════════════════════════════════════════════════════════
+window.addEventListener('load', function() {
+  var raw = sessionStorage.getItem('crous_launch');
+  if (!raw) return;
+  var state;
+  try { state = JSON.parse(raw); } catch(e) { sessionStorage.removeItem('crous_launch'); return; }
+  sessionStorage.removeItem('crous_launch');
+
+  // Restore state variables
+  _selectedChar    = state.char;
+  _selectedGender  = state.gender;
+  _wallet          = state.wallet;
+  _equippedWeapon  = state.weapon;
+  _ownedItems      = state.ownedItems || [];
+  _selectedMap     = state.map;
+
+  // Hide all selection screens immediately
+  ['screen-character','screen-shop','screen-map'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+
+  // Start the MongoDB session (small delay to let game engine start its async init)
+  setTimeout(startGame, 300);
+});
+</script>
+</body>
+</html>
